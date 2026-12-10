@@ -354,7 +354,7 @@
     // =========================================================================
     // 【部署必改】請將您的 GAS 網頁應用程式網址貼在下方雙引號內
     // =========================================================================
-    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbxwMYLFaEnhfNZS1yFyp8xUhvZXJbYfEv7uMu0LPV1NtqUHDFWbYFXTNTD89x_gVwlK/exec";
+    const GAS_API_URL = "YOUR_GAS_WEB_APP_URL";
 
     const CRITERIA = [
       { id: 'q1', title: '1. 研究動機與架構', low: '目的模糊、架構不清', high: '動機明確、架構清楚' },
@@ -780,3 +780,187 @@
         state.isTeacher = true; sessionStorage.setItem('sf_teacher', '1');
         closeLoginModal(); refreshUI();
       } else alert('密碼錯誤！');
+    }
+    function handleTeacherLogout() { state.isTeacher = false; sessionStorage.removeItem('sf_teacher'); refreshUI(); }
+
+    async function togglePublicStats() {
+      state.settings.publicStats = document.getElementById('publicStatsToggle').checked;
+      await postToGas('saveSettings', state.settings);
+      refreshUI();
+    }
+
+    async function updateTeacherPassword() {
+      const newPwd = document.getElementById('newTeacherPwd').value.trim();
+      if (!newPwd) return alert('請輸入新密碼');
+      state.settings.teacherPassword = newPwd;
+      await postToGas('saveSettings', state.settings);
+      document.getElementById('newTeacherPwd').value = '';
+      alert('老師密碼已更新並同步至試算表！');
+    }
+
+    function openGroupModal(gId = null) {
+      const g = gId ? state.groups.find(x => x.id === gId) : null;
+      document.getElementById('groupModalTitle').textContent = g ? '編輯組別' : '新增組別';
+      document.getElementById('editGroupId').value = g ? g.id : '';
+      document.getElementById('groupNameInput').value = g ? g.name : '';
+      document.getElementById('groupTopicInput').value = g ? g.topic : '';
+      document.getElementById('groupPresenterInput').value = g ? g.presenter : '';
+      document.getElementById('groupModal').classList.replace('hidden', 'flex');
+    }
+    function closeGroupModal() { document.getElementById('groupModal').classList.replace('flex', 'hidden'); }
+
+    async function saveGroup() {
+      const id = document.getElementById('editGroupId').value;
+      const name = document.getElementById('groupNameInput').value.trim();
+      const topic = document.getElementById('groupTopicInput').value.trim();
+      const presenter = document.getElementById('groupPresenterInput').value.trim();
+      if (!name) return alert('請填寫組別名稱');
+
+      if (id) state.groups = state.groups.map(g => g.id === id ? { ...g, name, topic, presenter } : g);
+      else state.groups.push({ id: 'g_' + Date.now(), name, topic, presenter });
+
+      await postToGas('saveGroups', state.groups);
+      closeGroupModal(); refreshUI();
+    }
+
+    async function deleteGroup(id) {
+      if (!confirm('確定要刪除此組別嗎？')) return;
+      state.groups = state.groups.filter(g => g.id !== id);
+      await postToGas('saveGroups', state.groups);
+      refreshUI();
+    }
+
+    function showGroupDetail(gId) {
+      const g = state.groups.find(x => x.id === gId);
+      if (!g) return;
+      const gPeer = state.evaluations.filter(e => e.groupId === gId && e.role === 'peer');
+      const gSelf = state.evaluations.filter(e => e.groupId === gId && e.role === 'self');
+
+      document.getElementById('detailGroupName').textContent = `${g.name}｜${g.topic || ''}`;
+      document.getElementById('detailGroupMeta').textContent = `報告者：${g.presenter || '未填寫'}｜互評 ${gPeer.length} 筆｜自評 ${gSelf.length} 筆`;
+
+      document.getElementById('detailBars').innerHTML = CRITERIA.map(c => {
+        const pAvg = gPeer.length ? (gPeer.reduce((s, e) => s + e[c.id], 0) / gPeer.length).toFixed(1) : 0;
+        return `<div><div class="flex justify-between text-xs font-bold mb-1"><span>${c.title}</span><span class="text-blue-600">${pAvg} / 5.0</span></div><div class="w-full bg-slate-100 rounded-full h-2.5"><div class="bg-blue-600 h-2.5 rounded-full" style="width:${(pAvg/5)*100}%"></div></div></div>`;
+      }).join('');
+
+      const tagCounts = {};
+      gPeer.forEach(e => (e.tags || []).forEach(t => tagCounts[t] = (tagCounts[t] || 0) + 1));
+      document.getElementById('detailTags').innerHTML = Object.entries(tagCounts).sort((a,b)=>b[1]-a[1])
+        .map(([t, c]) => `<span class="px-2.5 py-1 bg-blue-50 text-blue-700 rounded-full text-xs font-bold">${t} ×${c}</span>`).join('') || '<span class="text-xs text-slate-500">尚無亮點標籤</span>';
+
+      const suggCounts = {};
+      gPeer.forEach(e => (e.suggestions || []).forEach(s => suggCounts[s] = (suggCounts[s] || 0) + 1));
+      document.getElementById('detailSuggestions').innerHTML = Object.entries(suggCounts).sort((a,b)=>b[1]-a[1])
+        .map(([s, c]) => `<span class="px-2.5 py-1 bg-amber-50 text-amber-800 border border-amber-200 rounded-full text-xs font-bold">${s} ×${c}</span>`).join('') || '<span class="text-xs text-slate-500">尚無建議事項</span>';
+
+      const comments = [
+        ...gSelf.filter(e => e.selfReflect).map(e => `<div class="p-2.5 bg-emerald-50 border border-emerald-200 rounded-xl"><span class="font-bold text-emerald-700">[講者自評]</span> ${e.selfReflect}</div>`),
+        ...gPeer.filter(e => e.comment).map(e => `<div class="p-2.5 bg-slate-50 border border-slate-200 rounded-xl"><span class="font-bold text-slate-700">[互評]</span> ${e.comment}</div>`)
+      ];
+      document.getElementById('detailComments').innerHTML = comments.join('') || '<span class="text-xs text-slate-500">尚無文字回饋</span>';
+      document.getElementById('groupDetailPanel').classList.remove('hidden');
+    }
+
+    function downloadQR(gId) {
+      const g = state.groups.find(x => x.id === gId);
+      const qrCanvas = document.querySelector(`#qr-${gId} canvas`);
+      if (!qrCanvas || !g) return;
+      const canvas = document.createElement('canvas');
+      canvas.width = 400; canvas.height = 480;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, 400, 480);
+      ctx.fillStyle = '#1e3a8a'; ctx.font = 'bold 26px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(g.name, 200, 45);
+      ctx.fillStyle = '#334155'; ctx.font = '16px sans-serif';
+      ctx.fillText(g.topic || '科學專題發表會互評', 200, 75);
+      ctx.drawImage(qrCanvas, 60, 100, 280, 280);
+      ctx.fillStyle = '#0f172a'; ctx.font = 'bold 18px sans-serif';
+      ctx.fillText('請掃碼進行線上評分', 200, 425);
+      ctx.fillStyle = '#475569'; ctx.font = '14px sans-serif';
+      ctx.fillText(g.presenter ? '報告者：' + g.presenter : '', 200, 452);
+
+      const link = document.createElement('a');
+      link.download = `評分QR_${g.name}.png`;
+      link.href = canvas.toDataURL();
+      link.click();
+    }
+
+    function exportCSV() {
+      const headers = ['時間','身份','評分者','組別','動機與架構','科學方法','視覺設計','表達默契','問題答辯','總分(百分制)','優點標籤','建議事項標籤','其他文字建議','自評反思'];
+      const rows = state.evaluations.map(e => {
+        const gName = state.groups.find(g => g.id === e.groupId)?.name || e.groupId;
+        const total = (e.q1 + e.q2 + e.q3 + e.q4 + e.q5) * 4;
+        return [e.timestamp, e.role === 'peer' ? '互評' : '自評', e.evaluator, gName, e.q1, e.q2, e.q3, e.q4, e.q5, total, (e.tags||[]).join(';'), (e.suggestions||[]).join(';'), e.comment, e.selfReflect]
+          .map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',');
+      });
+      const blob = new Blob(['\uFEFF' + [headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `科學專題發表會評量結果_${new Date().toISOString().slice(0,10)}.csv`;
+      a.click();
+    }
+
+    async function clearAllEvaluations() {
+      if (!confirm('確定要清空試算表內「所有評分紀錄」嗎？此動作無法復原！')) return;
+      await postToGas('clearEvaluations', {});
+      loadFromServer(false);
+    }
+
+    // 可調整換場時間的倒數計時器
+    let defaultTimerSec = 60;
+    let timerSec = 60;
+    let timerId = null;
+
+    function playBell() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator(), gain = ctx.createGain();
+        osc.type = 'sine'; osc.frequency.setValueAtTime(880, ctx.currentTime);
+        gain.gain.setValueAtTime(0.5, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 1.2);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(); osc.stop(ctx.currentTime + 1.2);
+      } catch (e) {}
+    }
+
+    function updateTimerUI() {
+      const el = document.getElementById('timerDisplay');
+      const m = String(Math.floor(timerSec / 60)).padStart(2, '0');
+      const s = String(timerSec % 60).padStart(2, '0');
+      el.textContent = `${m}:${s}`;
+      el.className = `text-7xl sm:text-8xl font-black my-4 tabular-nums tracking-tight ${timerSec <= 10 ? 'text-rose-500 animate-pulse' : 'text-emerald-400'}`;
+    }
+
+    function setTimerDuration(sec) {
+      pauseTimer();
+      defaultTimerSec = sec;
+      timerSec = sec;
+      updateTimerUI();
+    }
+
+    function applyCustomTimer() {
+      const val = parseInt(document.getElementById('customTimerInput').value, 10);
+      if (isNaN(val) || val < 10 || val > 600) {
+        return alert('請輸入 10 到 600 之間的秒數');
+      }
+      setTimerDuration(val);
+      document.getElementById('customTimerInput').value = '';
+    }
+
+    function startTimer() {
+      if (timerId) return;
+      if (timerSec <= 0) timerSec = defaultTimerSec;
+      timerId = setInterval(() => {
+        timerSec--; updateTimerUI();
+        if (timerSec <= 0) { clearInterval(timerId); timerId = null; playBell(); }
+      }, 1000);
+    }
+
+    function pauseTimer() { clearInterval(timerId); timerId = null; }
+    function resetTimer() { clearInterval(timerId); timerId = null; timerSec = defaultTimerSec; updateTimerUI(); }
+
+    initApp();
+  </script>
+</body>
+</html>
