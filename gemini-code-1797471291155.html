@@ -1,0 +1,1486 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>中學生科學專題發表會｜自評、互評與教師評量平台</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif; }
+    .score-btn { transition: all 0.15s ease; }
+    .score-btn:active { transform: scale(0.94); }
+    .tab-active { border-bottom: 3px solid #2563eb; color: #1d4ed8; font-weight: 700; }
+    .hide-scrollbar::-webkit-scrollbar { display: none; }
+    .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.82) translateY(16px); }
+      70% { transform: scale(1.03) translateY(-3px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .winner-pop { animation: popIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- 彩帶特效畫布（層級高於所有彈窗） -->
+  <canvas id="confettiCanvas" class="fixed inset-0 pointer-events-none z-[60] hidden"></canvas>
+
+  <!-- 頂部導覽列 -->
+  <header class="bg-white shadow-sm sticky top-0 z-40">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="text-2xl">🔬</span>
+        <div class="truncate">
+          <h1 class="font-bold text-base sm:text-lg text-slate-900 truncate">科學專題發表會評量平台</h1>
+          <p id="syncStatus" class="text-xs text-blue-600 font-medium">連線 Google 試算表中...</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="teacherAuthBtn" onclick="openLoginModal()" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300">
+          🔐 老師登入
+        </button>
+      </div>
+    </div>
+    <nav class="max-w-5xl mx-auto px-2 flex overflow-x-auto hide-scrollbar border-t border-slate-100 text-sm">
+      <button onclick="switchTab('rules')" id="tab-rules" class="px-4 py-3 whitespace-nowrap text-slate-600 tab-active">📋 規則與量表</button>
+      <button onclick="switchTab('form')" id="tab-form" class="px-4 py-3 whitespace-nowrap text-slate-600">✍️ 線上評分</button>
+      <button onclick="switchTab('stats')" id="tab-stats" class="px-4 py-3 whitespace-nowrap text-slate-600">📊 即時統計</button>
+      <button onclick="switchTab('awards')" id="tab-awards" class="px-4 py-3 whitespace-nowrap text-slate-600">🏆 頒獎開獎</button>
+      <button onclick="switchTab('host')" id="tab-host" class="px-4 py-3 whitespace-nowrap text-slate-600">⏱️ 主持人工具箱</button>
+    </nav>
+  </header>
+
+  <main class="max-w-5xl mx-auto w-full px-4 py-5 flex-1">
+
+    <!-- ==================== 分頁 1：規則與量表 ==================== -->
+    <section id="view-rules" class="space-y-6">
+      <div class="bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-2xl p-5 sm:p-6 shadow-md">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <span class="inline-block bg-white/20 text-xs font-bold px-2.5 py-1 rounded-full mb-2">發表會現場規範</span>
+            <h2 class="text-xl sm:text-2xl font-bold">聽講禁用手機・會後線上評分</h2>
+            <p class="text-blue-100 text-sm mt-1">請專心聆聽各組報告，待主持人宣布「開始評分」並啟動倒數後，再拿起手機掃描該組 QR Code 完成評量。</p>
+          </div>
+          <button onclick="switchTab('form')" class="shrink-0 bg-white text-blue-700 font-bold px-5 py-3 rounded-xl shadow hover:bg-blue-50 text-center">
+            直接進入評分表單 →
+          </button>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+        <h3 class="font-bold text-slate-900 mb-3">⏱️ 1 分鐘手機評分黃金配速</h3>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center text-sm">
+          <div class="bg-blue-50 rounded-xl p-3 border border-blue-100"><div class="font-bold text-blue-700">0～10 秒</div><div class="text-slate-600 mt-1">掃描該組專屬 QR Code</div></div>
+          <div class="bg-indigo-50 rounded-xl p-3 border border-indigo-100"><div class="font-bold text-indigo-700">10～35 秒</div><div class="text-slate-600 mt-1">單手點選 5 項 1–5 分</div></div>
+          <div class="bg-emerald-50 rounded-xl p-3 border border-emerald-100"><div class="font-bold text-emerald-700">35～50 秒</div><div class="text-slate-600 mt-1">勾選優點與建議並提交</div></div>
+          <div class="bg-amber-50 rounded-xl p-3 border border-amber-100"><div class="font-bold text-amber-700">50～60 秒</div><div class="text-slate-600 mt-1">手機靜音反蓋桌面</div></div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 overflow-hidden">
+        <h3 class="font-bold text-slate-900 mb-1">📏 5 等級評量標準（總分 25 分 × 4 ＝ 百分制）</h3>
+        <p class="text-xs text-slate-600 mb-4">等級定義：5 非常好｜4 好｜3 普通｜2 待加強｜1 需大幅改進</p>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left border-collapse min-w-[600px]">
+            <thead>
+              <tr class="bg-slate-100 text-slate-800">
+                <th class="p-3 border border-slate-200 w-1/4">評量維度</th>
+                <th class="p-3 border border-slate-200 w-1/4 text-rose-700">1 分（需大幅改進）</th>
+                <th class="p-3 border border-slate-200 w-1/4">3 分（普通）</th>
+                <th class="p-3 border border-slate-200 w-1/4 text-blue-700">5 分（非常好）</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200">
+              <tr><td class="p-3 border border-slate-200 font-bold">1. 研究動機與架構</td><td class="p-3 border border-slate-200 text-slate-700">目的模糊、文獻無幫助，架構不清楚</td><td class="p-3 border border-slate-200 text-slate-700">動機與架構大致清楚，部分邏輯略跳躍</td><td class="p-3 border border-slate-200 text-slate-700">動機明確、文獻有直接幫助，架構非常清楚</td></tr>
+              <tr><td class="p-3 border border-slate-200 font-bold">2. 科學方法與嚴謹度</td><td class="p-3 border border-slate-200 text-slate-700">變項模糊、不清楚器材用途，缺乏實證</td><td class="p-3 border border-slate-200 text-slate-700">有基本實驗設計與器材說明，佐證略不足</td><td class="p-3 border border-slate-200 text-slate-700">變項具體可操作、真實呈現日誌與科學精神</td></tr>
+              <tr><td class="p-3 border border-slate-200 font-bold">3. 簡報／海報視覺設計</td><td class="p-3 border border-slate-200 text-slate-700">版面混亂有錯字、字體過小，圖表難讀</td><td class="p-3 border border-slate-200 text-slate-700">資訊完整，但文字稍多或圖表不夠精簡</td><td class="p-3 border border-slate-200 text-slate-700">版面整齊無錯字、架構具邏輯、圖表清晰</td></tr>
+              <tr><td class="p-3 border border-slate-200 font-bold">4. 口語表達與團隊默契</td><td class="p-3 border border-slate-200 text-slate-700">逐字照稿唸、嚴重超時或器材操作卡頓</td><td class="p-3 border border-slate-200 text-slate-700">大致能說明內容，偶爾看稿或分工略生疏</td><td class="p-3 border border-slate-200 text-slate-700">脫稿流暢、時間精準、眼神互動與分工默契佳</td></tr>
+              <tr><td class="p-3 border border-slate-200 font-bold">5. 問題答辯與態度</td><td class="p-3 border border-slate-200 text-slate-700">無法回答、對作品不熟或態度急躁辯駁</td><td class="p-3 border border-slate-200 text-slate-700">能回答基本問題，但思考深度或反應普通</td><td class="p-3 border border-slate-200 text-slate-700">回答清楚縝密、能補強亮點、態度虛心婉轉</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 分頁 2：線上評分表單 ==================== -->
+    <section id="view-form" class="hidden max-w-xl mx-auto">
+      <form id="evalForm" onsubmit="submitEvaluation(event)" class="space-y-5">
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
+          <div>
+            <label class="block text-sm font-bold text-slate-800 mb-2">評量身份 *</label>
+            <div class="grid grid-cols-3 gap-2">
+              <label class="cursor-pointer">
+                <input type="radio" name="role" value="peer" checked onchange="toggleSelfReflect()" class="peer hidden">
+                <div class="text-center py-2.5 px-2 rounded-xl border-2 border-slate-200 peer-checked:border-blue-600 peer-checked:bg-blue-50 peer-checked:text-blue-700 font-bold text-xs sm:text-sm">🎧 互評</div>
+              </label>
+              <label class="cursor-pointer">
+                <input type="radio" name="role" value="self" onchange="toggleSelfReflect()" class="peer hidden">
+                <div class="text-center py-2.5 px-2 rounded-xl border-2 border-slate-200 peer-checked:border-emerald-600 peer-checked:bg-emerald-50 peer-checked:text-emerald-700 font-bold text-xs sm:text-sm">🎤 自評</div>
+              </label>
+              <label class="cursor-pointer">
+                <input type="radio" name="role" value="teacher" onchange="toggleSelfReflect()" class="peer hidden">
+                <div class="text-center py-2.5 px-2 rounded-xl border-2 border-slate-200 peer-checked:border-purple-600 peer-checked:bg-purple-50 peer-checked:text-purple-700 font-bold text-xs sm:text-sm">👨‍🏫 教師評量</div>
+              </label>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-sm font-bold text-slate-800 mb-1">評分者座號與姓名（或教師姓名）* <span class="text-xs font-normal text-slate-500">（自動記憶）</span></label>
+            <input type="text" id="evaluatorName" required placeholder="例：801-12 王小明 / 陳老師" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:outline-none text-base">
+          </div>
+
+          <div>
+            <label class="block text-sm font-bold text-slate-800 mb-1">被評組別 *</label>
+            <select id="targetGroup" required onchange="updateSelectedGroupCard()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:outline-none text-base bg-white"></select>
+            <div id="selectedGroupCard" class="mt-2.5 p-3 rounded-xl bg-blue-50 border border-blue-200 text-sm hidden">
+              <div class="font-bold text-blue-900" id="cardGroupTitle"></div>
+              <div class="text-blue-800 text-xs mt-0.5" id="cardGroupDesc"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="scoreContainer" class="space-y-4"></div>
+
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-5">
+          <div id="praiseTagsSection">
+            <label class="block text-sm font-bold text-slate-900 mb-2">👍 我最欣賞的優點 * <span class="text-xs font-normal text-slate-600">（至少選 1 項）</span></label>
+            <div id="tagsContainer" class="flex flex-wrap gap-2"></div>
+          </div>
+
+          <div id="suggestionTagsSection" class="pt-4 border-t border-slate-100">
+            <label class="block text-sm font-bold text-slate-900 mb-2">💡 我的建議事項 <span class="text-xs font-normal text-slate-600">（選填，可複選）</span></label>
+            <div id="suggestionsContainer" class="flex flex-wrap gap-2"></div>
+          </div>
+
+          <div class="pt-4 border-t border-slate-100">
+            <label class="block text-sm font-bold text-slate-900 mb-1">其他文字建議或想問的問題 <span class="text-xs font-normal text-slate-600">（選填，30 字內）</span></label>
+            <input type="text" id="commentInput" maxlength="60" placeholder="這組最讓我印象深刻的地方，或補充小建議..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:outline-none text-base">
+          </div>
+
+          <div id="selfReflectBox" class="hidden pt-2">
+            <label class="block text-sm font-bold text-emerald-700 mb-1">【講者自評】這次做得最好的地方與下次改進重點 *</label>
+            <textarea id="selfReflectInput" rows="2" placeholder="簡述本組今日表現亮點與下次改進方向..." class="w-full px-3.5 py-2.5 rounded-xl border border-emerald-300 focus:ring-2 focus:ring-emerald-500 focus:outline-none text-base"></textarea>
+          </div>
+        </div>
+
+        <button type="submit" id="submitBtn" class="w-full py-4 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-lg shadow-lg active:scale-[0.98] transition">送出評分</button>
+      </form>
+    </section>
+
+    <!-- ==================== 分頁 3：即時統計 ==================== -->
+    <section id="view-stats" class="hidden space-y-5">
+      <div id="statsLockedView" class="bg-white rounded-2xl p-8 text-center shadow-sm border border-slate-200 max-w-md mx-auto my-8">
+        <div class="text-5xl mb-3">🔒</div>
+        <h2 class="text-xl font-bold text-slate-800">即時統計目前僅限老師檢視</h2>
+        <p class="text-sm text-slate-600 mt-2 mb-6">發表會進行中暫不公開各組即時分數，待老師開啟公開權限後即可查看。</p>
+        <button onclick="openLoginModal()" class="px-6 py-2.5 rounded-xl bg-blue-600 text-white font-bold text-sm hover:bg-blue-700">我是老師，登入檢視</button>
+      </div>
+
+      <div id="statsContentView" class="hidden space-y-5">
+        <div id="teacherStatsBar" class="hidden bg-amber-50 border border-amber-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <span class="font-bold text-amber-900 text-sm">👨‍🏫 老師權限控制：</span>
+            <label class="inline-flex items-center cursor-pointer">
+              <input type="checkbox" id="publicStatsToggle" onchange="togglePublicStats()" class="sr-only peer">
+              <div class="w-11 h-6 bg-slate-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:bg-emerald-500 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all relative"></div>
+              <span id="publicStatsLabel" class="ml-2 text-sm font-bold text-slate-700">目前：僅老師可見</span>
+            </label>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="loadFromServer(true)" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold">🔄 立即更新</button>
+            <button onclick="exportCSV()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold">📥 匯出 CSV</button>
+            <button onclick="clearAllEvaluations()" class="px-3.5 py-2 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs sm:text-sm font-bold">🗑️ 清空評分</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm"><div class="text-xs text-slate-500">總評分筆數</div><div id="statTotalCount" class="text-2xl font-extrabold text-slate-900 mt-1">0</div></div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm"><div class="text-xs text-slate-500">學生互評筆數</div><div id="statPeerCount" class="text-2xl font-extrabold text-blue-600 mt-1">0</div></div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm"><div class="text-xs text-slate-500">教師評量筆數</div><div id="statTeacherCount" class="text-2xl font-extrabold text-purple-600 mt-1">0</div></div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm"><div class="text-xs text-slate-500">講者自評筆數</div><div id="statSelfCount" class="text-2xl font-extrabold text-emerald-600 mt-1">0</div></div>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="p-4 border-b border-slate-100 flex flex-wrap justify-between items-center gap-2">
+            <div>
+              <h3 class="font-bold text-slate-900">🏆 各組即時評量總表（點選組別看詳細回饋）</h3>
+              <p class="text-xs text-slate-500 mt-0.5">平均得分 ＝ (互評總分 ＋ 教師總分) ÷ 2；若僅有其中一項則直接採用該項分數</p>
+            </div>
+            <button onclick="switchTab('awards')" class="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-sm">🏆 前往頒獎開獎舞台 →</button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left border-collapse min-w-[720px]">
+              <thead class="bg-slate-50 text-slate-600 text-xs uppercase">
+                <tr>
+                  <th class="p-3">排名</th>
+                  <th class="p-3">組別與題目</th>
+                  <th class="p-3 text-center">平均得分</th>
+                  <th class="p-3 text-center">互評得分(人數)</th>
+                  <th class="p-3 text-center">教師得分(人數)</th>
+                  <th class="p-3 text-center">自評得分</th>
+                </tr>
+              </thead>
+              <tbody id="rankingTableBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="groupDetailPanel" class="hidden bg-white rounded-2xl p-5 shadow-sm border-2 border-blue-200 space-y-4">
+          <div class="flex justify-between items-start">
+            <div><h3 id="detailGroupName" class="text-lg font-bold text-blue-900"></h3><p id="detailGroupMeta" class="text-xs text-slate-600 mt-0.5"></p></div>
+            <button onclick="document.getElementById('groupDetailPanel').classList.add('hidden')" class="text-slate-400 hover:text-slate-600 text-xl font-bold">×</button>
+          </div>
+          <div id="detailBars" class="space-y-2.5"></div>
+          <div class="grid sm:grid-cols-2 gap-4 pt-2 border-t border-slate-100">
+            <div class="space-y-3">
+              <div><h4 class="font-bold text-sm text-slate-800 mb-2">👍 亮點標籤統計</h4><div id="detailTags" class="flex flex-wrap gap-1.5"></div></div>
+              <div><h4 class="font-bold text-sm text-slate-800 mb-2">💡 建議事項統計</h4><div id="detailSuggestions" class="flex flex-wrap gap-1.5"></div></div>
+            </div>
+            <div><h4 class="font-bold text-sm text-slate-800 mb-2">💬 文字建議與自評反思</h4><div id="detailComments" class="space-y-2 max-h-56 overflow-y-auto text-sm"></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 分頁 4：頒獎開獎舞台 ==================== -->
+    <section id="view-awards" class="hidden space-y-5">
+      <div id="awardsLockedView" class="bg-white rounded-2xl p-8 text-center shadow-sm border border-slate-200 max-w-md mx-auto my-8">
+        <div class="text-5xl mb-3">🎁</div>
+        <h2 class="text-xl font-bold text-slate-800">頒獎開獎名單尚未公開</h2>
+        <p class="text-sm text-slate-600 mt-2 mb-6">由老師於頒獎典禮現場統一揭曉得獎名單！</p>
+        <button onclick="openLoginModal()" class="px-6 py-2.5 rounded-xl bg-blue-600 text-white font-bold text-sm hover:bg-blue-700">我是老師，登入主持開獎</button>
+      </div>
+
+      <div id="awardsContentView" class="hidden space-y-5">
+        <div class="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white rounded-3xl p-6 shadow-lg flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <span class="inline-block bg-amber-400/20 text-amber-300 border border-amber-400/40 text-xs font-bold px-3 py-1 rounded-full mb-2">✨ 科學專題發表會・榮耀時刻</span>
+            <h2 class="text-2xl sm:text-3xl font-black tracking-tight">🏆 頒獎典禮開獎舞台</h2>
+            <p class="text-slate-300 text-xs sm:text-sm mt-1">點擊各獎項按鈕，將跳出獨立大視窗進行開獎！</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="loadFromServer(true)" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-bold border border-white/20">🔄 同步最新分數</button>
+            <button id="toggleAwardEditorBtn" onclick="toggleAwardEditor()" class="hidden px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 text-xs sm:text-sm font-black shadow">⚙️ 編輯獎項與名額</button>
+            <button id="resetAllRevealsBtn" onclick="resetAllReveals()" class="hidden px-4 py-2 rounded-xl bg-rose-500/80 hover:bg-rose-500 text-white text-xs sm:text-sm font-bold">↺ 全部重新蓋牌</button>
+          </div>
+        </div>
+
+        <!-- 老師專用：獎項編輯面板（支援手動選組） -->
+        <div id="awardEditorPanel" class="hidden bg-white rounded-2xl p-5 shadow-md border-2 border-amber-300 space-y-4">
+          <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-100 pb-3">
+            <div>
+              <h3 class="font-bold text-slate-900 text-base">⚙️ 獎項名稱、評分依據與指定組別設定（老師權限）</h3>
+              <p class="text-xs text-slate-500 mt-0.5">評分依據可選自動計分（取前 N 名），或選「✨ 老師手動指定組別」任意勾選得獎組別。</p>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="addAwardRow()" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold">＋ 新增獎項</button>
+              <button onclick="saveAwardsSettings()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow">💾 儲存並同步試算表</button>
+            </div>
+          </div>
+          <div id="awardEditorList" class="space-y-3"></div>
+        </div>
+
+        <!-- 獎項卡片區 -->
+        <div id="awardsCardsGrid" class="grid md:grid-cols-2 gap-5"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 分頁 5：主持人工具箱 ==================== -->
+    <section id="view-host" class="hidden space-y-6">
+      <div class="bg-slate-900 text-white rounded-3xl p-6 sm:p-8 text-center shadow-lg">
+        <div class="text-sm text-slate-300 font-bold tracking-wider uppercase">發表會換場評分倒數</div>
+        <div id="timerDisplay" class="text-7xl sm:text-8xl font-black my-4 tabular-nums tracking-tight text-emerald-400">01:00</div>
+        <div class="flex justify-center gap-3">
+          <button onclick="startTimer()" class="px-6 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-600 font-bold text-white shadow">▶ 開始倒數</button>
+          <button onclick="pauseTimer()" class="px-5 py-3 rounded-xl bg-slate-700 hover:bg-slate-600 font-bold text-white">⏸ 暫停</button>
+          <button onclick="resetTimer()" class="px-5 py-3 rounded-xl bg-slate-700 hover:bg-slate-600 font-bold text-white">↺ 重設</button>
+        </div>
+        <div class="mt-5 pt-4 border-t border-slate-700/80 flex flex-wrap items-center justify-center gap-2 text-xs sm:text-sm">
+          <span class="text-slate-300 font-bold mr-1">調整時間：</span>
+          <button onclick="setTimerDuration(30)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 font-semibold">30 秒</button>
+          <button onclick="setTimerDuration(60)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 font-semibold">60 秒</button>
+          <button onclick="setTimerDuration(90)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 font-semibold">90 秒</button>
+          <button onclick="setTimerDuration(120)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 font-semibold">120 秒</button>
+          <div class="flex items-center gap-1.5 ml-1">
+            <input type="number" id="customTimerInput" min="10" max="600" placeholder="自訂秒數" class="w-24 px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-600 text-white text-center focus:outline-none focus:border-emerald-400">
+            <button onclick="applyCustomTimer()" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 font-bold text-white">套用</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-blue-50 border border-blue-200 rounded-2xl p-5 flex flex-col sm:flex-row items-center gap-5">
+        <div id="mainEntryQR" class="bg-white p-2.5 rounded-xl shadow-sm shrink-0"></div>
+        <div class="space-y-2 text-center sm:text-left min-w-0 flex-1">
+          <span class="inline-block bg-blue-600 text-white text-xs font-bold px-2.5 py-0.5 rounded-full">開場前投影給全班掃碼</span>
+          <h3 class="font-bold text-blue-950 text-lg">📱 發表會全場總入口（短網址與 QR Code）</h3>
+          <p class="text-xs text-blue-800 break-all" id="mainEntryUrlText"></p>
+          <div class="flex flex-wrap justify-center sm:justify-start gap-2 pt-1">
+            <button onclick="copyMainUrl()" class="px-3.5 py-2 rounded-xl bg-white border border-blue-300 text-blue-700 font-bold text-xs hover:bg-blue-100">📋 複製入口網址</button>
+            <button onclick="downloadMainQR()" class="px-3.5 py-2 rounded-xl bg-blue-600 text-white font-bold text-xs hover:bg-blue-700">⬇️ 下載總入口 QR 圖卡</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="tagManagerBox" class="hidden grid sm:grid-cols-2 gap-4">
+        <div class="bg-white rounded-2xl p-5 shadow-sm border-2 border-indigo-200 space-y-3">
+          <div><h3 class="font-bold text-indigo-950">👍 管理「我最欣賞的優點」</h3><p class="text-xs text-slate-600 mt-0.5">學生評分時的快選優點標籤（必選 1 項）</p></div>
+          <div class="flex gap-2">
+            <input type="text" id="newPraiseTagInput" placeholder="新增優點標籤..." class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-sm">
+            <button onclick="addPraiseTag()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shrink-0">＋ 新增</button>
+          </div>
+          <div id="teacherPraiseTagList" class="flex flex-wrap gap-2 pt-1"></div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 shadow-sm border-2 border-amber-200 space-y-3">
+          <div><h3 class="font-bold text-amber-950">💡 管理「我的建議事項」</h3><p class="text-xs text-slate-600 mt-0.5">學生評分時的快選建議標籤（選填、可複選）</p></div>
+          <div class="flex gap-2">
+            <input type="text" id="newSuggestionTagInput" placeholder="新增建議標籤..." class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-sm">
+            <button onclick="addSuggestionTag()" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-bold shrink-0">＋ 新增</button>
+          </div>
+          <div id="teacherSuggestionTagList" class="flex flex-wrap gap-2 pt-1"></div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+        <div class="flex flex-wrap justify-between items-center gap-2 mb-4">
+          <h3 class="font-bold text-slate-900">🗂️ 組別管理與各組專屬 QR Code</h3>
+          <button id="addGroupBtn" onclick="openGroupModal()" class="hidden px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold">＋ 新增組別</button>
+        </div>
+        <p id="hostTeacherHint" class="text-xs text-amber-800 bg-amber-50 p-3 rounded-xl mb-4">💡 提示：登入「老師權限」後可自由增刪組別、管理標籤、設定開獎獎項，並修改老師登入密碼。</p>
+        <div id="groupListContainer" class="grid sm:grid-cols-2 gap-4"></div>
+
+        <div id="changePwdBox" class="hidden mt-6 pt-5 border-t border-slate-200 flex flex-wrap items-center gap-3">
+          <span class="text-sm font-bold text-slate-700">🔑 修改老師密碼：</span>
+          <input type="password" id="newTeacherPwd" placeholder="輸入新密碼" class="px-3 py-1.5 rounded-lg border border-slate-300 text-sm">
+          <button onclick="updateTeacherPassword()" class="px-4 py-1.5 rounded-lg bg-slate-800 text-white text-sm font-bold hover:bg-slate-700">儲存新密碼</button>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+        <h3 class="font-bold text-slate-900 mb-3">🎙️ 主持人倒數引導話術與換場流程</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left border-collapse min-w-[550px]">
+            <thead class="bg-slate-100 text-slate-700">
+              <tr><th class="p-3 border border-slate-200 w-24">時間點</th><th class="p-3 border border-slate-200 w-36">現場動作</th><th class="p-3 border border-slate-200">主持人引導話術</th></tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200">
+              <tr><td class="p-3 border border-slate-200 font-bold text-blue-700">發表結束</td><td class="p-3 border border-slate-200">切換至該組 QR Code 頁、啟動倒數</td><td class="p-3 border border-slate-200">「謝謝第 X 組的精彩發表！現在請大家拿起手機掃描螢幕上的 QR Code 進行互評，倒數計時開始！同時請下一組同學上台準備器材。」</td></tr>
+              <tr><td class="p-3 border border-slate-200 font-bold text-amber-600">剩 15 秒</td><td class="p-3 border border-slate-200">口頭提醒收尾</td><td class="p-3 border border-slate-200">「最後 15 秒，還沒按送出的同學請趕快勾選優點標籤並點選『送出評分』喔！」</td></tr>
+              <tr><td class="p-3 border border-slate-200 font-bold text-rose-600">0:00 鈴響</td><td class="p-3 border border-slate-200">全場收起手機</td><td class="p-3 border border-slate-200">「時間到！請所有同學將手機調成靜音、反蓋在桌面上。我們用掌聲歡迎下一組開始報告！」</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== 獨立彈窗：頒獎開獎大視窗 ==================== -->
+  <div id="awardRevealModal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+    <div class="bg-gradient-to-b from-slate-900 via-indigo-950 to-slate-900 border-2 border-amber-400/60 rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl text-white max-h-[92vh] flex flex-col">
+      <!-- 獎項標題區 -->
+      <div class="text-center pb-5 border-b border-white/15">
+        <span class="inline-block px-3.5 py-1 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/40 text-xs font-bold tracking-wider mb-2">
+          ✨ 頒獎典禮揭曉時刻 ✨
+        </span>
+        <h2 id="revealModalTitle" class="text-2xl sm:text-4xl font-black text-white tracking-tight"></h2>
+        <p id="revealModalSubtitle" class="text-xs sm:text-sm text-indigo-200 mt-1.5"></p>
+      </div>
+
+      <!-- 開獎動畫 / 得獎名單呈現區 -->
+      <div id="revealModalBody" class="py-6 flex-1 overflow-y-auto flex flex-col justify-center min-h-[220px]">
+      </div>
+
+      <!-- 底部關閉按鈕 -->
+      <div class="pt-4 border-t border-white/15 flex justify-center">
+        <button id="closeRevealModalBtn" onclick="closeAwardRevealModal()" class="px-10 py-3.5 rounded-2xl bg-white hover:bg-slate-100 text-slate-900 font-black text-base shadow-lg active:scale-95 transition">
+          關閉視窗
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 彈窗：老師登入 -->
+  <div id="loginModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl">
+      <h3 class="text-lg font-bold text-slate-900 mb-1">🔐 老師權限登入</h3>
+      <p class="text-xs text-slate-600 mb-4">預設密碼為 <code class="bg-slate-100 px-1.5 py-0.5 rounded font-bold">8888</code></p>
+      <input type="password" id="loginPwdInput" placeholder="請輸入老師密碼" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 mb-4">
+      <div class="flex justify-end gap-2">
+        <button onclick="closeLoginModal()" class="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-100 text-sm font-bold">取消</button>
+        <button onclick="handleTeacherLogin()" class="px-5 py-2 rounded-xl bg-blue-600 text-white hover:bg-blue-700 text-sm font-bold">登入</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 彈窗：組別編輯 -->
+  <div id="groupModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
+      <h3 id="groupModalTitle" class="text-lg font-bold text-slate-900">新增組別</h3>
+      <input type="hidden" id="editGroupId">
+      <div><label class="block text-sm font-bold text-slate-700 mb-1">組別名稱 *</label><input type="text" id="groupNameInput" placeholder="例：第 1 組" class="w-full px-3.5 py-2 rounded-xl border border-slate-300"></div>
+      <div><label class="block text-sm font-bold text-slate-700 mb-1">專題題目簡稱</label><input type="text" id="groupTopicInput" placeholder="例：太陽能淨水裝置研究" class="w-full px-3.5 py-2 rounded-xl border border-slate-300"></div>
+      <div><label class="block text-sm font-bold text-slate-700 mb-1">報告者姓名</label><input type="text" id="groupPresenterInput" placeholder="例：王小明、陳小華" class="w-full px-3.5 py-2 rounded-xl border border-slate-300"></div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeGroupModal()" class="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-100 text-sm font-bold">取消</button>
+        <button onclick="saveGroup()" class="px-5 py-2 rounded-xl bg-blue-600 text-white hover:bg-blue-700 text-sm font-bold">儲存組別</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 彈窗：送出成功 -->
+  <div id="successModal" class="fixed inset-0 bg-black/60 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-7 text-center shadow-2xl">
+      <div class="text-5xl mb-3">✅</div>
+      <h3 class="text-xl font-extrabold text-slate-900">評分已成功送出！</h3>
+      <p class="text-slate-600 text-sm mt-2 mb-6">請將手機調為靜音並<strong>反蓋桌面</strong>，準備專心聆聽下一組發表。</p>
+      <button onclick="closeSuccessModal()" class="w-full py-3 rounded-xl bg-blue-600 text-white font-bold hover:bg-blue-700">我知道了</button>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 【部署必改】請將您的 GAS 網頁應用程式網址貼在下方雙引號內
+    // =========================================================================
+    const GAS_API_URL = "YOUR_GAS_WEB_APP_URL";
+
+    const CRITERIA = [
+      { id: 'q1', title: '1. 研究動機與架構', low: '目的模糊、架構不清', high: '動機明確、架構清楚' },
+      { id: 'q2', title: '2. 科學方法與嚴謹度', low: '變項模糊、缺乏實證', high: '可操作、具科學精神' },
+      { id: 'q3', title: '3. 簡報／海報視覺設計', low: '版面混亂、圖表難讀', high: '整齊無錯字、圖表清晰' },
+      { id: 'q4', title: '4. 口語表達與團隊默契', low: '照稿唸、超時或卡頓', high: '脫稿流暢、分工默契佳' },
+      { id: 'q5', title: '5. 問題答辯與態度 (Q&A)', low: '無法回答或態度急躁', high: '回答縝密、虛心婉轉' }
+    ];
+
+    const AWARD_TYPES = [
+      { value: 'avg', label: '平均得分（互評＋教師）' },
+      { value: 'peer', label: '互評得分（學生）' },
+      { value: 'teacher', label: '教師評分得分' },
+      { value: 'dim_q1', label: '向度1：研究動機與架構' },
+      { value: 'dim_q2', label: '向度2：科學方法與嚴謹度' },
+      { value: 'dim_q3', label: '向度3：簡報／海報視覺設計' },
+      { value: 'dim_q4', label: '向度4：口語表達與團隊默契' },
+      { value: 'dim_q5', label: '向度5：問題答辯與態度 (Q&A)' },
+      { value: 'manual', label: '✨ 老師手動指定組別' }
+    ];
+
+    const DEFAULT_PRAISE_TAGS = [
+      '研究動機與架構很清楚', '實驗設計與數據很有說服力', '簡報／海報圖表美觀易懂',
+      '脫稿報告流暢、台風穩健', 'Q&A 反應快且態度佳', '團隊分工默契十足'
+    ];
+
+    const DEFAULT_SUGGESTION_TAGS = [
+      '簡報字體可以再大一點', '圖表數據可以說明更清楚', '減少看稿、多與聽眾眼神交流',
+      '音量可以再大聲一點', '時間掌控可以更精準', '實驗變項或步驟可以更具體'
+    ];
+
+    const DEFAULT_AWARDS = [
+      { id: 'aw_avg', title: '🏆 專題總成績優勝獎', type: 'avg', topN: 3, manualGroupIds: [] },
+      { id: 'aw_peer', title: '🌟 最佳人氣互評獎', type: 'peer', topN: 3, manualGroupIds: [] },
+      { id: 'aw_teacher', title: '🎓 評審教師特優獎', type: 'teacher', topN: 3, manualGroupIds: [] },
+      { id: 'aw_q1', title: '🧭 最佳研究架構獎', type: 'dim_q1', topN: 1, manualGroupIds: [] },
+      { id: 'aw_q2', title: '🔬 最佳科學實證獎', type: 'dim_q2', topN: 1, manualGroupIds: [] },
+      { id: 'aw_q3', title: '🎨 最佳視覺設計獎', type: 'dim_q3', topN: 1, manualGroupIds: [] },
+      { id: 'aw_q4', title: '🎙️ 最佳表達默契獎', type: 'dim_q4', topN: 1, manualGroupIds: [] },
+      { id: 'aw_q5', title: '💡 最佳臨場答辯獎', type: 'dim_q5', topN: 1, manualGroupIds: [] }
+    ];
+
+    const BASE_URL = window.location.origin + window.location.pathname;
+    let currentTab = 'rules';
+    let paramApplied = false;
+    let revealedAwards = new Set();
+    let draftAwards = [];
+    let drumRollTimer = null;
+
+    let state = {
+      isTeacher: sessionStorage.getItem('sf_teacher') === '1',
+      settings: {
+        teacherPassword: '8888',
+        publicStats: false,
+        praiseTags: [...DEFAULT_PRAISE_TAGS],
+        suggestionTags: [...DEFAULT_SUGGESTION_TAGS],
+        awards: [...DEFAULT_AWARDS]
+      },
+      groups: [],
+      evaluations: []
+    };
+
+    function initApp() {
+      renderScoreQuestions();
+      renderTagsInForm();
+      renderMainEntryQR();
+      const savedName = localStorage.getItem('sf_evaluator_name');
+      if (savedName) document.getElementById('evaluatorName').value = savedName;
+
+      if (!GAS_API_URL || GAS_API_URL === "YOUR_GAS_WEB_APP_URL") {
+        document.getElementById('syncStatus').textContent = '⚠️ 尚未設定 GAS_API_URL';
+        document.getElementById('syncStatus').className = 'text-xs text-rose-600 font-bold';
+        return;
+      }
+
+      loadFromServer(false);
+
+      setInterval(() => {
+        if ((currentTab === 'stats' || currentTab === 'awards') && (state.isTeacher || state.settings.publicStats)) {
+          loadFromServer(false);
+        }
+      }, 15000);
+    }
+
+    async function loadFromServer(showToast) {
+      try {
+        const res = await fetch(GAS_API_URL, { method: 'GET', redirect: 'follow' });
+        const json = await res.json();
+        if (!json.ok) throw new Error(json.error || '讀取失敗');
+
+        state.settings = {
+          teacherPassword: json.data.settings.teacherPassword || '8888',
+          publicStats: !!json.data.settings.publicStats,
+          praiseTags: Array.isArray(json.data.settings.praiseTags) ? json.data.settings.praiseTags : [...DEFAULT_PRAISE_TAGS],
+          suggestionTags: Array.isArray(json.data.settings.suggestionTags) ? json.data.settings.suggestionTags : [...DEFAULT_SUGGESTION_TAGS],
+          awards: Array.isArray(json.data.settings.awards) ? json.data.settings.awards : [...DEFAULT_AWARDS]
+        };
+        state.groups = json.data.groups;
+        state.evaluations = json.data.evaluations;
+
+        const now = new Date().toLocaleTimeString('zh-TW', { hour12: false });
+        document.getElementById('syncStatus').textContent = `🟢 已同步試算表 (${now})`;
+        document.getElementById('syncStatus').className = 'text-xs text-emerald-600 font-bold';
+        refreshUI();
+
+        if (!paramApplied) {
+          const gId = new URLSearchParams(window.location.search).get('group');
+          if (gId && state.groups.some(g => g.id === gId)) {
+            document.getElementById('targetGroup').value = gId;
+            updateSelectedGroupCard();
+            switchTab('form');
+            paramApplied = true;
+          }
+        }
+        if (showToast) alert('已從 Google 試算表更新最新統計！');
+      } catch (err) {
+        document.getElementById('syncStatus').textContent = '🔴 同步失敗：' + err.message;
+        document.getElementById('syncStatus').className = 'text-xs text-rose-600 font-bold';
+      }
+    }
+
+    async function postToGas(action, payload) {
+      const res = await fetch(GAS_API_URL, {
+        method: 'POST',
+        redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action, payload })
+      });
+      const json = await res.json();
+      if (!json.ok) throw new Error(json.error || '寫入失敗');
+      return json;
+    }
+
+    // ==================== 核心分數統計運算 ====================
+    function computeGroupMetrics() {
+      const peerEvals = state.evaluations.filter(e => e.role === 'peer');
+      const teacherEvals = state.evaluations.filter(e => e.role === 'teacher');
+      const selfEvals = state.evaluations.filter(e => e.role === 'self');
+
+      const avg100 = (arr) => arr.length
+        ? Math.round((arr.reduce((acc, e) => acc + (e.q1 + e.q2 + e.q3 + e.q4 + e.q5), 0) / arr.length) * 4 * 10) / 10
+        : null;
+
+      const avgDim = (arr, qKey) => arr.length
+        ? Math.round((arr.reduce((acc, e) => acc + e[qKey], 0) / arr.length) * 100) / 100
+        : null;
+
+      return state.groups.map(g => {
+        const gPeer = peerEvals.filter(e => e.groupId === g.id);
+        const gTeacher = teacherEvals.filter(e => e.groupId === g.id);
+        const gSelf = selfEvals.filter(e => e.groupId === g.id);
+
+        const peerScore = avg100(gPeer);
+        const teacherScore = avg100(gTeacher);
+        const selfScore = avg100(gSelf);
+
+        let avgScore = null;
+        if (peerScore !== null && teacherScore !== null) {
+          avgScore = Math.round(((peerScore + teacherScore) / 2) * 10) / 10;
+        } else if (peerScore !== null) {
+          avgScore = peerScore;
+        } else if (teacherScore !== null) {
+          avgScore = teacherScore;
+        }
+
+        const dims = {};
+        CRITERIA.forEach(c => {
+          const pD = avgDim(gPeer, c.id);
+          const tD = avgDim(gTeacher, c.id);
+          if (pD !== null && tD !== null) dims[c.id] = Math.round(((pD + tD) / 2) * 100) / 100;
+          else if (pD !== null) dims[c.id] = pD;
+          else if (tD !== null) dims[c.id] = tD;
+          else dims[c.id] = null;
+        });
+
+        return {
+          group: g,
+          peerCount: gPeer.length,
+          teacherCount: gTeacher.length,
+          selfCount: gSelf.length,
+          peerScore,
+          teacherScore,
+          selfScore,
+          avgScore,
+          dims
+        };
+      });
+    }
+
+    function getAwardWinners(aw) {
+      // 老師手動指定組別模式
+      if (aw.type === 'manual') {
+        const ids = Array.isArray(aw.manualGroupIds) ? aw.manualGroupIds : [];
+        return ids
+          .map(id => state.groups.find(g => g.id === id))
+          .filter(Boolean)
+          .map(g => ({ group: g, score: null, unit: '特選獲獎', isManual: true }));
+      }
+
+      // 自動計分排行模式
+      const metrics = computeGroupMetrics();
+      const scored = metrics.map(m => {
+        let score = null;
+        let unit = '分';
+        if (aw.type === 'avg') score = m.avgScore;
+        else if (aw.type === 'peer') score = m.peerScore;
+        else if (aw.type === 'teacher') score = m.teacherScore;
+        else if (aw.type.startsWith('dim_')) {
+          const qKey = aw.type.replace('dim_', '');
+          score = m.dims[qKey];
+          unit = '/ 5.0';
+        }
+        return { group: m.group, score, unit, isManual: false };
+      }).filter(x => x.score !== null);
+
+      scored.sort((a, b) => b.score - a.score);
+      return scored.slice(0, Math.max(1, Number(aw.topN) || 1));
+    }
+
+    // ==================== 介面渲染 ====================
+    function renderMainEntryQR() {
+      document.getElementById('mainEntryUrlText').textContent = BASE_URL;
+      const el = document.getElementById('mainEntryQR');
+      el.innerHTML = '';
+      new QRCode(el, { text: BASE_URL, width: 110, height: 110 });
+    }
+
+    function copyMainUrl() {
+      navigator.clipboard.writeText(BASE_URL).then(() => alert('已複製入口網址：' + BASE_URL));
+    }
+
+    function downloadMainQR() {
+      const qrCanvas = document.querySelector('#mainEntryQR canvas');
+      if (!qrCanvas) return;
+      const canvas = document.createElement('canvas');
+      canvas.width = 400; canvas.height = 460;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, 400, 460);
+      ctx.fillStyle = '#1e3a8a'; ctx.font = 'bold 24px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('科學專題發表會｜評量入口', 200, 48);
+      ctx.drawImage(qrCanvas, 60, 75, 280, 280);
+      ctx.fillStyle = '#0f172a'; ctx.font = 'bold 18px sans-serif';
+      ctx.fillText('手機掃碼查看規則與進行評分', 200, 400);
+      ctx.fillStyle = '#475569'; ctx.font = '13px sans-serif';
+      ctx.fillText(BASE_URL, 200, 430);
+      const link = document.createElement('a');
+      link.download = '科學專題發表會_總入口QR.png';
+      link.href = canvas.toDataURL();
+      link.click();
+    }
+
+    function renderScoreQuestions() {
+      document.getElementById('scoreContainer').innerHTML = CRITERIA.map(c => `
+        <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200">
+          <div class="font-bold text-slate-900 text-sm sm:text-base mb-3">${c.title} *</div>
+          <div class="grid grid-cols-5 gap-2">
+            ${[1,2,3,4,5].map(n => `
+              <label class="cursor-pointer">
+                <input type="radio" name="${c.id}" value="${n}" required class="peer hidden">
+                <div class="score-btn py-3 rounded-xl border-2 border-slate-300 text-center font-black text-lg text-slate-800 peer-checked:border-blue-600 peer-checked:bg-blue-600 peer-checked:text-white">${n}</div>
+              </label>
+            `).join('')}
+          </div>
+          <div class="flex justify-between items-start gap-2 text-xs sm:text-sm font-bold mt-3">
+            <span class="text-rose-700 bg-rose-50 px-2.5 py-1 rounded-lg border border-rose-200">1分：${c.low}</span>
+            <span class="text-blue-700 bg-blue-50 px-2.5 py-1 rounded-lg border border-blue-200 text-right">5分：${c.high}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderTagsInForm() {
+      const pTags = state.settings.praiseTags || [];
+      const pSec = document.getElementById('praiseTagsSection');
+      if (pTags.length === 0) pSec.classList.add('hidden');
+      else {
+        pSec.classList.remove('hidden');
+        const prevPraise = new Set(Array.from(document.querySelectorAll('input[name="tags"]:checked')).map(el => el.value));
+        document.getElementById('tagsContainer').innerHTML = pTags.map(t => `
+          <label class="cursor-pointer">
+            <input type="checkbox" name="tags" value="${t}" ${prevPraise.has(t) ? 'checked' : ''} class="peer hidden">
+            <span class="inline-block px-3 py-1.5 rounded-full text-xs sm:text-sm font-semibold border border-slate-300 text-slate-700 peer-checked:bg-blue-600 peer-checked:text-white peer-checked:border-blue-600 transition">${t}</span>
+          </label>
+        `).join('');
+      }
+
+      const sTags = state.settings.suggestionTags || [];
+      const sSec = document.getElementById('suggestionTagsSection');
+      if (sTags.length === 0) sSec.classList.add('hidden');
+      else {
+        sSec.classList.remove('hidden');
+        const prevSugg = new Set(Array.from(document.querySelectorAll('input[name="suggestions"]:checked')).map(el => el.value));
+        document.getElementById('suggestionsContainer').innerHTML = sTags.map(t => `
+          <label class="cursor-pointer">
+            <input type="checkbox" name="suggestions" value="${t}" ${prevSugg.has(t) ? 'checked' : ''} class="peer hidden">
+            <span class="inline-block px-3 py-1.5 rounded-full text-xs sm:text-sm font-semibold border border-slate-300 text-slate-700 peer-checked:bg-amber-500 peer-checked:text-white peer-checked:border-amber-500 transition">${t}</span>
+          </label>
+        `).join('');
+      }
+    }
+
+    function renderTeacherTagLists() {
+      const pTags = state.settings.praiseTags || [];
+      document.getElementById('teacherPraiseTagList').innerHTML = pTags.length === 0
+        ? '<span class="text-xs text-slate-500">目前無標籤。</span>'
+        : pTags.map((t, idx) => `
+          <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-indigo-50 text-indigo-900 border border-indigo-200 text-xs font-bold">
+            ${t} <button type="button" onclick="deletePraiseTag(${idx})" class="w-4 h-4 rounded-full bg-indigo-200 hover:bg-rose-500 hover:text-white text-indigo-800 flex items-center justify-center text-xs">×</button>
+          </span>
+        `).join('');
+
+      const sTags = state.settings.suggestionTags || [];
+      document.getElementById('teacherSuggestionTagList').innerHTML = sTags.length === 0
+        ? '<span class="text-xs text-slate-500">目前無標籤。</span>'
+        : sTags.map((t, idx) => `
+          <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-50 text-amber-900 border border-amber-200 text-xs font-bold">
+            ${t} <button type="button" onclick="deleteSuggestionTag(${idx})" class="w-4 h-4 rounded-full bg-amber-200 hover:bg-rose-500 hover:text-white text-amber-800 flex items-center justify-center text-xs">×</button>
+          </span>
+        `).join('');
+    }
+
+    function refreshUI() {
+      const btn = document.getElementById('teacherAuthBtn');
+      if (state.isTeacher) {
+        btn.textContent = '👨‍🏫 老師模式 (登出)';
+        btn.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-amber-100 text-amber-800 border border-amber-300';
+        btn.onclick = handleTeacherLogout;
+      } else {
+        btn.textContent = '🔐 老師登入';
+        btn.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300';
+        btn.onclick = openLoginModal;
+      }
+
+      const sel = document.getElementById('targetGroup');
+      const curVal = sel.value;
+      sel.innerHTML = `<option value="">-- 請選擇被評組別 --</option>` +
+        state.groups.map(g => `<option value="${g.id}">${g.name}${g.topic ? '｜' + g.topic : ''}</option>`).join('');
+      if (state.groups.some(g => g.id === curVal)) sel.value = curVal;
+      updateSelectedGroupCard();
+
+      const canSee = state.isTeacher || state.settings.publicStats;
+      document.getElementById('statsLockedView').classList.toggle('hidden', canSee);
+      document.getElementById('statsContentView').classList.toggle('hidden', !canSee);
+      document.getElementById('awardsLockedView').classList.toggle('hidden', canSee);
+      document.getElementById('awardsContentView').classList.toggle('hidden', !canSee);
+
+      document.getElementById('teacherStatsBar').classList.toggle('hidden', !state.isTeacher);
+      document.getElementById('toggleAwardEditorBtn').classList.toggle('hidden', !state.isTeacher);
+      document.getElementById('resetAllRevealsBtn').classList.toggle('hidden', !state.isTeacher);
+      if (!state.isTeacher) document.getElementById('awardEditorPanel').classList.add('hidden');
+
+      document.getElementById('publicStatsToggle').checked = state.settings.publicStats;
+      document.getElementById('publicStatsLabel').textContent = state.settings.publicStats ? '目前：已開放全場檢視' : '目前：僅老師可見';
+
+      document.getElementById('tagManagerBox').classList.toggle('hidden', !state.isTeacher);
+      document.getElementById('addGroupBtn').classList.toggle('hidden', !state.isTeacher);
+      document.getElementById('hostTeacherHint').classList.toggle('hidden', state.isTeacher);
+      document.getElementById('changePwdBox').classList.toggle('hidden', !state.isTeacher);
+
+      renderTagsInForm();
+      renderTeacherTagLists();
+      renderStatsTable();
+      renderAwardsCards();
+      renderHostGroupList();
+    }
+
+    function renderStatsTable() {
+      const evals = state.evaluations;
+      document.getElementById('statTotalCount').textContent = evals.length;
+      document.getElementById('statPeerCount').textContent = evals.filter(e => e.role === 'peer').length;
+      document.getElementById('statTeacherCount').textContent = evals.filter(e => e.role === 'teacher').length;
+      document.getElementById('statSelfCount').textContent = evals.filter(e => e.role === 'self').length;
+
+      const rows = computeGroupMetrics();
+      const sorted = [...rows].sort((a, b) => (b.avgScore ?? -1) - (a.avgScore ?? -1));
+
+      document.getElementById('rankingTableBody').innerHTML = sorted.map((r, idx) => {
+        const rankBadge = r.avgScore !== null ? (idx === 0 ? '🥇 1' : idx === 1 ? '🥈 2' : idx === 2 ? '🥉 3' : idx + 1) : '-';
+        return `
+          <tr onclick="showGroupDetail('${r.group.id}')" class="hover:bg-blue-50 cursor-pointer transition">
+            <td class="p-3 font-bold">${rankBadge}</td>
+            <td class="p-3"><div class="font-bold text-slate-900">${r.group.name}</div><div class="text-xs text-slate-600">${r.group.topic || ''} ${r.group.presenter ? '(' + r.group.presenter + ')' : ''}</div></td>
+            <td class="p-3 text-center font-black text-indigo-700 text-base">${r.avgScore ?? '-'}</td>
+            <td class="p-3 text-center font-bold text-blue-600">${r.peerScore !== null ? `${r.peerScore} <span class="text-xs font-normal text-slate-500">(${r.peerCount})</span>` : '-'}</td>
+            <td class="p-3 text-center font-bold text-purple-600">${r.teacherScore !== null ? `${r.teacherScore} <span class="text-xs font-normal text-slate-500">(${r.teacherCount})</span>` : '-'}</td>
+            <td class="p-3 text-center font-bold text-emerald-600">${r.selfScore ?? '-'}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // ==================== 頒獎開獎舞台與獨立開獎視窗 ====================
+    function getAwardTypeLabel(type) {
+      return AWARD_TYPES.find(t => t.value === type)?.label || type;
+    }
+
+    function renderAwardsCards() {
+      const container = document.getElementById('awardsCardsGrid');
+      const awards = state.settings.awards || [];
+      if (awards.length === 0) {
+        container.innerHTML = '<div class="col-span-full bg-white p-8 rounded-2xl text-center text-slate-500">目前尚未設定任何獎項，請登入老師權限新增獎項。</div>';
+        return;
+      }
+
+      container.innerHTML = awards.map(aw => {
+        const isRevealed = revealedAwards.has(aw.id);
+        const winners = getAwardWinners(aw);
+        const typeLabel = getAwardTypeLabel(aw.type);
+        const quotaBadge = aw.type === 'manual'
+          ? `指定 ${(aw.manualGroupIds || []).length} 組`
+          : `錄取前 ${aw.topN} 名`;
+
+        let bodyHtml = '';
+        if (!isRevealed) {
+          bodyHtml = `
+            <div class="py-7 text-center space-y-4">
+              <div class="text-slate-400 text-sm font-bold">
+                ${aw.type === 'manual' ? '準備揭曉老師特別指定得獎組別...' : `準備揭曉前 ${aw.topN} 名得獎組別...`}
+              </div>
+              <button onclick="openAwardRevealModal('${aw.id}', true)" class="px-7 py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 hover:from-amber-300 hover:to-rose-400 text-white font-black text-base shadow-lg active:scale-95 transition">
+                🎉 按此揭曉得獎名單
+              </button>
+            </div>
+          `;
+        } else {
+          if (winners.length === 0) {
+            bodyHtml = `<div class="py-6 text-center text-slate-500 text-sm">目前尚無此項目的得獎資料</div>`;
+          } else {
+            bodyHtml = `
+              <div class="space-y-2.5 pt-2">
+                ${winners.map((w, i) => {
+                  const medal = w.isManual ? '🌟' : (i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `第 ${i + 1} 名`);
+                  const cardStyle = (i === 0 || w.isManual)
+                    ? 'bg-gradient-to-r from-amber-50 to-yellow-50 border-amber-300'
+                    : 'bg-slate-50 border-slate-200';
+                  return `
+                    <div class="flex items-center justify-between gap-3 p-3.5 rounded-2xl border-2 ${cardStyle}">
+                      <div class="flex items-center gap-3 min-w-0">
+                        <span class="text-2xl font-black shrink-0">${medal}</span>
+                        <div class="min-w-0">
+                          <div class="font-black text-slate-900 text-base sm:text-lg truncate">${w.group.name}</div>
+                          <div class="text-xs text-slate-600 truncate">${w.group.topic || ''} ${w.group.presenter ? '｜' + w.group.presenter : ''}</div>
+                        </div>
+                      </div>
+                      <div class="shrink-0 text-right">
+                        ${w.isManual
+                          ? `<span class="px-2.5 py-1 rounded-full bg-amber-200 text-amber-900 text-xs font-black">榮譽獲獎</span>`
+                          : `<div class="text-xl font-black text-indigo-700">${w.score}</div><div class="text-[11px] font-bold text-slate-500">${w.unit}</div>`
+                        }
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            `;
+          }
+        }
+
+        return `
+          <div class="bg-white rounded-3xl p-5 shadow-md border-2 ${isRevealed ? 'border-amber-300' : 'border-slate-200'} flex flex-col justify-between">
+            <div class="flex justify-between items-start gap-2 pb-3 border-b border-slate-100">
+              <div>
+                <h3 class="text-lg sm:text-xl font-black text-slate-900">${aw.title}</h3>
+                <div class="flex flex-wrap gap-1.5 mt-1.5">
+                  <span class="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold">依據：${typeLabel}</span>
+                  <span class="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 text-xs font-bold">${quotaBadge}</span>
+                </div>
+              </div>
+              ${isRevealed ? `
+                <div class="flex gap-1.5 shrink-0">
+                  <button onclick="openAwardRevealModal('${aw.id}', false)" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold">📺 放大</button>
+                  ${state.isTeacher ? `<button onclick="hideAward('${aw.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold">↺ 蓋牌</button>` : ''}
+                </div>
+              ` : ''}
+            </div>
+            ${bodyHtml}
+          </div>
+        `;
+      }).join('');
+    }
+
+    // 獨立跳出視窗進行開獎（playAnimation = true 時播滾動動畫＋音效＋彩帶）
+    function openAwardRevealModal(awardId, playAnimation) {
+      const aw = (state.settings.awards || []).find(a => a.id === awardId);
+      if (!aw) return;
+
+      if (drumRollTimer) { clearInterval(drumRollTimer); drumRollTimer = null; }
+
+      const typeLabel = getAwardTypeLabel(aw.type);
+      const quotaText = aw.type === 'manual'
+        ? `老師特別指定 ${(aw.manualGroupIds || []).length} 組`
+        : `評選依據：${typeLabel}（錄取前 ${aw.topN} 名）`;
+
+      document.getElementById('revealModalTitle').textContent = aw.title;
+      document.getElementById('revealModalSubtitle').textContent = quotaText;
+
+      const modal = document.getElementById('awardRevealModal');
+      const bodyEl = document.getElementById('revealModalBody');
+      modal.classList.replace('hidden', 'flex');
+
+      const showWinnersInModal = () => {
+        const winners = getAwardWinners(aw);
+        revealedAwards.add(awardId);
+        renderAwardsCards();
+
+        if (winners.length === 0) {
+          bodyEl.innerHTML = `<div class="text-center text-slate-300 text-lg py-10">目前尚無此獎項的得獎資料</div>`;
+          return;
+        }
+
+        bodyEl.innerHTML = `
+          <div class="space-y-3.5 w-full">
+            ${winners.map((w, i) => {
+              const medal = w.isManual ? '🌟' : (i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `第 ${i + 1} 名`);
+              const highlight = (i === 0 || w.isManual)
+                ? 'bg-gradient-to-r from-amber-400/25 via-yellow-300/20 to-amber-500/25 border-amber-400 shadow-lg shadow-amber-500/20'
+                : 'bg-white/10 border-white/20';
+              return `
+                <div class="winner-pop flex items-center justify-between gap-4 p-4 sm:p-5 rounded-2xl border-2 ${highlight}" style="animation-delay: ${i * 120}ms; opacity: 0;">
+                  <div class="flex items-center gap-4 min-w-0">
+                    <span class="text-3xl sm:text-4xl font-black shrink-0">${medal}</span>
+                    <div class="min-w-0">
+                      <div class="font-black text-white text-xl sm:text-2xl truncate">${w.group.name}</div>
+                      <div class="text-xs sm:text-sm text-amber-100/90 mt-0.5 truncate">${w.group.topic || ''} ${w.group.presenter ? '｜' + w.group.presenter : ''}</div>
+                    </div>
+                  </div>
+                  <div class="shrink-0 text-right">
+                    ${w.isManual
+                      ? `<span class="px-3.5 py-1.5 rounded-full bg-amber-400 text-slate-950 text-xs sm:text-sm font-black shadow">✨ 榮譽獲獎</span>`
+                      : `<div class="text-2xl sm:text-3xl font-black text-amber-300">${w.score}</div><div class="text-xs font-bold text-indigo-200">${w.unit}</div>`
+                    }
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      };
+
+      if (!playAnimation) {
+        showWinnersInModal();
+        return;
+      }
+
+      // 播放緊張滾動抽獎效果
+      const names = state.groups.length ? state.groups.map(g => g.name) : ['開獎中...'];
+      bodyEl.innerHTML = `
+        <div class="text-center py-10 space-y-4">
+          <div class="text-5xl animate-bounce">🥁</div>
+          <div id="modalDrumText" class="text-3xl sm:text-5xl font-black text-amber-300 tracking-wide">準備揭曉...</div>
+          <div class="text-xs text-indigo-300">即將公布得獎組別</div>
+        </div>
+      `;
+
+      let step = 0;
+      drumRollTimer = setInterval(() => {
+        const el = document.getElementById('modalDrumText');
+        if (el) el.textContent = names[step % names.length];
+        step++;
+        if (step >= 14) {
+          clearInterval(drumRollTimer);
+          drumRollTimer = null;
+          showWinnersInModal();
+          playFanfare();
+          launchConfetti();
+        }
+      }, 105);
+    }
+
+    function closeAwardRevealModal() {
+      if (drumRollTimer) { clearInterval(drumRollTimer); drumRollTimer = null; }
+      document.getElementById('awardRevealModal').classList.replace('flex', 'hidden');
+    }
+
+    function hideAward(awardId) {
+      revealedAwards.delete(awardId);
+      renderAwardsCards();
+    }
+
+    function resetAllReveals() {
+      revealedAwards.clear();
+      renderAwardsCards();
+    }
+
+    // ==================== 老師編輯獎項設定（含手動勾選組別） ====================
+    function toggleAwardEditor() {
+      const panel = document.getElementById('awardEditorPanel');
+      const isOpening = panel.classList.contains('hidden');
+      if (isOpening) {
+        draftAwards = JSON.parse(JSON.stringify(state.settings.awards || DEFAULT_AWARDS));
+        draftAwards.forEach(a => { if (!Array.isArray(a.manualGroupIds)) a.manualGroupIds = []; });
+        renderAwardEditorList();
+      }
+      panel.classList.toggle('hidden');
+    }
+
+    function handleAwardTypeChange(idx, newType) {
+      draftAwards[idx].type = newType;
+      if (!Array.isArray(draftAwards[idx].manualGroupIds)) draftAwards[idx].manualGroupIds = [];
+      renderAwardEditorList();
+    }
+
+    function toggleManualAwardGroup(idx, groupId) {
+      const list = draftAwards[idx].manualGroupIds || [];
+      const pos = list.indexOf(groupId);
+      if (pos === -1) list.push(groupId);
+      else list.splice(pos, 1);
+      draftAwards[idx].manualGroupIds = list;
+      renderAwardEditorList();
+    }
+
+    function renderAwardEditorList() {
+      const el = document.getElementById('awardEditorList');
+      el.innerHTML = draftAwards.map((aw, idx) => {
+        const isManual = aw.type === 'manual';
+        const selectedIds = Array.isArray(aw.manualGroupIds) ? aw.manualGroupIds : [];
+
+        return `
+          <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <input type="text" value="${aw.title.replace(/"/g, '"')}" onchange="draftAwards[${idx}].title = this.value" placeholder="獎項名稱" class="flex-1 min-w-[180px] px-3 py-1.5 rounded-lg border border-slate-300 text-sm font-bold bg-white">
+              <select onchange="handleAwardTypeChange(${idx}, this.value)" class="px-3 py-1.5 rounded-lg border border-slate-300 text-sm bg-white font-semibold">
+                ${AWARD_TYPES.map(t => `<option value="${t.value}" ${aw.type === t.value ? 'selected' : ''}>${t.label}</option>`).join('')}
+              </select>
+              ${isManual ? `
+                <span class="px-3 py-1.5 rounded-lg bg-amber-100 text-amber-900 text-xs font-bold border border-amber-300">已指定 ${selectedIds.length} 組</span>
+              ` : `
+                <div class="flex items-center gap-1 bg-white border border-slate-300 rounded-lg px-2 py-1">
+                  <span class="text-xs text-slate-600 font-bold">取前</span>
+                  <input type="number" min="1" max="20" value="${aw.topN}" onchange="draftAwards[${idx}].topN = Math.max(1, Number(this.value) || 1)" class="w-12 text-center text-sm font-bold focus:outline-none">
+                  <span class="text-xs text-slate-600 font-bold">名</span>
+                </div>
+              `}
+              <button onclick="removeAwardRow(${idx})" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold border border-rose-200">刪除</button>
+            </div>
+
+            ${isManual ? `
+              <div class="pt-2 border-t border-slate-200">
+                <div class="text-xs font-bold text-slate-700 mb-2">👇 點選要頒發此獎項的組別（可複選）：</div>
+                <div class="flex flex-wrap gap-2">
+                  ${state.groups.length === 0
+                    ? '<span class="text-xs text-slate-500">尚未建立任何組別</span>'
+                    : state.groups.map(g => {
+                        const checked = selectedIds.includes(g.id);
+                        return `
+                          <button type="button" onclick="toggleManualAwardGroup(${idx}, '${g.id}')" class="px-3 py-1.5 rounded-xl text-xs font-bold border transition ${checked ? 'bg-amber-500 text-white border-amber-600 shadow-sm' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'}">
+                            ${checked ? '✓ ' : ''}${g.name}${g.topic ? '｜' + g.topic : ''}
+                          </button>
+                        `;
+                      }).join('')
+                  }
+                </div>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function addAwardRow() {
+      draftAwards.push({ id: 'aw_' + Date.now(), title: '🏅 評審特別獎', type: 'manual', topN: 1, manualGroupIds: [] });
+      renderAwardEditorList();
+    }
+
+    function removeAwardRow(idx) {
+      draftAwards.splice(idx, 1);
+      renderAwardEditorList();
+    }
+
+    async function saveAwardsSettings() {
+      const cleaned = draftAwards.filter(a => a.title.trim() !== '');
+      state.settings.awards = cleaned;
+      await postToGas('saveSettings', state.settings);
+      document.getElementById('awardEditorPanel').classList.add('hidden');
+      renderAwardsCards();
+      alert('獎項設定已儲存並同步至 Google 試算表！');
+    }
+
+    // ==================== 慶祝音效與彩帶特效 ====================
+    function playFanfare() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((freq, i) => {
+          const osc = ctx.createOscillator(), gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.1);
+          gain.gain.setValueAtTime(0.35, ctx.currentTime + i * 0.1);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.1 + 0.45);
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + i * 0.1);
+          osc.stop(ctx.currentTime + i * 0.1 + 0.45);
+        });
+      } catch (e) {}
+    }
+
+    function launchConfetti() {
+      const canvas = document.getElementById('confettiCanvas');
+      canvas.classList.remove('hidden');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      const ctx = canvas.getContext('2d');
+      const colors = ['#f59e0b', '#3b82f6', '#10b981', '#ef4444', '#a855f7', '#ec4899'];
+      const particles = Array.from({ length: 120 }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * -canvas.height * 0.4,
+        w: Math.random() * 10 + 6,
+        h: Math.random() * 6 + 4,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        vx: (Math.random() - 0.5) * 6,
+        vy: Math.random() * 5 + 3,
+        rot: Math.random() * 360,
+        vrot: (Math.random() - 0.5) * 12
+      }));
+      let frame = 0;
+      function animate() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        particles.forEach(p => {
+          p.x += p.vx; p.y += p.vy; p.rot += p.vrot;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot * Math.PI / 180);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
+        });
+        frame++;
+        if (frame < 130) requestAnimationFrame(animate);
+        else { ctx.clearRect(0, 0, canvas.width, canvas.height); canvas.classList.add('hidden'); }
+      }
+      animate();
+    }
+
+    // ==================== 其餘互動功能 ====================
+    function renderHostGroupList() {
+      document.getElementById('groupListContainer').innerHTML = state.groups.map(g => `
+        <div class="border border-slate-200 rounded-2xl p-4 flex flex-col justify-between gap-3 bg-slate-50">
+          <div class="flex justify-between items-start gap-2">
+            <div>
+              <div class="font-bold text-slate-900">${g.name}</div>
+              <div class="text-xs text-slate-700 mt-0.5">${g.topic || '尚未填寫題目簡稱'}</div>
+              <div class="text-xs text-slate-500">${g.presenter ? '報告者：' + g.presenter : ''}</div>
+            </div>
+            ${state.isTeacher ? `
+              <div class="flex gap-1 shrink-0">
+                <button onclick="openGroupModal('${g.id}')" class="px-2 py-1 text-xs bg-white border rounded-lg hover:bg-slate-100">編輯</button>
+                <button onclick="deleteGroup('${g.id}')" class="px-2 py-1 text-xs bg-rose-50 text-rose-600 border border-rose-200 rounded-lg hover:bg-rose-100">刪除</button>
+              </div>
+            ` : ''}
+          </div>
+          <div class="flex items-center gap-4 bg-white p-3 rounded-xl border border-slate-100">
+            <div id="qr-${g.id}" class="shrink-0"></div>
+            <div class="space-y-2 min-w-0">
+              <div class="text-xs text-slate-600">掃碼自動帶入本組</div>
+              <button onclick="downloadQR('${g.id}')" class="px-3 py-1.5 rounded-lg bg-blue-50 text-blue-700 font-bold text-xs hover:bg-blue-100">⬇️ 下載專屬 QR 圖卡</button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+
+      state.groups.forEach(g => {
+        const el = document.getElementById(`qr-${g.id}`);
+        if (el) { el.innerHTML = ''; new QRCode(el, { text: `${BASE_URL}?group=${encodeURIComponent(g.id)}`, width: 84, height: 84 }); }
+      });
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      ['rules', 'form', 'stats', 'awards', 'host'].forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
+        document.getElementById(`tab-${t}`).classList.toggle('tab-active', t === tab);
+      });
+      if ((tab === 'stats' || tab === 'awards') && (state.isTeacher || state.settings.publicStats)) loadFromServer(false);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function toggleSelfReflect() {
+      const role = document.querySelector('input[name="role"]:checked').value;
+      document.getElementById('selfReflectBox').classList.toggle('hidden', role !== 'self');
+      document.getElementById('selfReflectInput').required = (role === 'self');
+    }
+
+    function updateSelectedGroupCard() {
+      const g = state.groups.find(x => x.id === document.getElementById('targetGroup').value);
+      const card = document.getElementById('selectedGroupCard');
+      if (g) {
+        document.getElementById('cardGroupTitle').textContent = `${g.name}｜${g.topic || '科學專題發表'}`;
+        document.getElementById('cardGroupDesc').textContent = g.presenter ? `報告者：${g.presenter}` : '';
+        card.classList.remove('hidden');
+      } else card.classList.add('hidden');
+    }
+
+    async function submitEvaluation(e) {
+      e.preventDefault();
+      const form = e.target;
+      const checkedTags = Array.from(form.querySelectorAll('input[name="tags"]:checked')).map(el => el.value);
+      if ((state.settings.praiseTags || []).length > 0 && checkedTags.length === 0) {
+        return alert('請至少勾選 1 項「我最欣賞的優點」喔！');
+      }
+      const checkedSuggestions = Array.from(form.querySelectorAll('input[name="suggestions"]:checked')).map(el => el.value);
+
+      const evaluator = document.getElementById('evaluatorName').value.trim();
+      localStorage.setItem('sf_evaluator_name', evaluator);
+
+      const record = {
+        role: form.role.value, evaluator, groupId: document.getElementById('targetGroup').value,
+        q1: Number(form.q1.value), q2: Number(form.q2.value), q3: Number(form.q3.value),
+        q4: Number(form.q4.value), q5: Number(form.q5.value),
+        tags: checkedTags, suggestions: checkedSuggestions,
+        comment: document.getElementById('commentInput').value.trim(),
+        selfReflect: document.getElementById('selfReflectInput').value.trim()
+      };
+
+      const btn = document.getElementById('submitBtn');
+      btn.disabled = true; btn.textContent = '寫入試算表中...';
+      try {
+        await postToGas('submitEvaluation', record);
+        const savedRole = form.role.value;
+        form.reset();
+        document.getElementById('evaluatorName').value = evaluator;
+        form.querySelector(`input[name="role"][value="${savedRole}"]`).checked = true;
+        toggleSelfReflect(); updateSelectedGroupCard();
+        document.getElementById('successModal').classList.replace('hidden', 'flex');
+      } catch (err) {
+        alert('送出較繁忙，請再點一次「送出評分」：' + err.message);
+      } finally {
+        btn.disabled = false; btn.textContent = '送出評分';
+      }
+    }
+
+    function closeSuccessModal() { document.getElementById('successModal').classList.replace('flex', 'hidden'); }
+    function openLoginModal() { document.getElementById('loginPwdInput').value = ''; document.getElementById('loginModal').classList.replace('hidden', 'flex'); }
+    function closeLoginModal() { document.getElementById('loginModal').classList.replace('flex', 'hidden'); }
+
+    function handleTeacherLogin() {
+      if (document.getElementById('loginPwdInput').value === state.settings.teacherPassword) {
+        state.isTeacher = true; sessionStorage.setItem('sf_teacher', '1');
+        closeLoginModal(); refreshUI();
+      } else alert('密碼錯誤！');
+    }
+    function handleTeacherLogout() { state.isTeacher = false; sessionStorage.removeItem('sf_teacher'); refreshUI(); }
+
+    async function togglePublicStats() {
+      state.settings.publicStats = document.getElementById('publicStatsToggle').checked;
+      await postToGas('saveSettings', state.settings);
+      refreshUI();
+    }
+
+    async function updateTeacherPassword() {
+      const newPwd = document.getElementById('newTeacherPwd').value.trim();
+      if (!newPwd) return alert('請輸入新密碼');
+      state.settings.teacherPassword = newPwd;
+      await postToGas('saveSettings', state.settings);
+      document.getElementById('newTeacherPwd').value = '';
+      alert('老師密碼已更新並同步至試算表！');
+    }
+
+    async function addPraiseTag() {
+      const input = document.getElementById('newPraiseTagInput');
+      const val = input.value.trim();
+      if (!val) return alert('請輸入優點標籤內容');
+      if (state.settings.praiseTags.includes(val)) return alert('此標籤已經存在囉！');
+      state.settings.praiseTags.push(val); input.value = '';
+      renderTagsInForm(); renderTeacherTagLists();
+      await postToGas('saveSettings', state.settings);
+    }
+
+    async function deletePraiseTag(idx) {
+      if (!confirm(`確定要刪除優點標籤「${state.settings.praiseTags[idx]}」嗎？`)) return;
+      state.settings.praiseTags.splice(idx, 1);
+      renderTagsInForm(); renderTeacherTagLists();
+      await postToGas('saveSettings', state.settings);
+    }
+
+    async function addSuggestionTag() {
+      const input = document.getElementById('newSuggestionTagInput');
+      const val = input.value.trim();
+      if (!val) return alert('請輸入建議標籤內容');
+      if (state.settings.suggestionTags.includes(val)) return alert('此標籤已經存在囉！');
+      state.settings.suggestionTags.push(val); input.value = '';
+      renderTagsInForm(); renderTeacherTagLists();
+      await postToGas('saveSettings', state.settings);
+    }
+
+    async function deleteSuggestionTag(idx) {
+      if (!confirm(`確定要刪除建議標籤「${state.settings.suggestionTags[idx]}」嗎？`)) return;
+      state.settings.suggestionTags.splice(idx, 1);
+      renderTagsInForm(); renderTeacherTagLists();
+      await postToGas('saveSettings', state.settings);
+    }
+
+    function openGroupModal(gId = null) {
+      const g = gId ? state.groups.find(x => x.id === gId) : null;
+      document.getElementById('groupModalTitle').textContent = g ? '編輯組別' : '新增組別';
+      document.getElementById('editGroupId').value = g ? g.id : '';
+      document.getElementById('groupNameInput').value = g ? g.name : '';
+      document.getElementById('groupTopicInput').value = g ? g.topic : '';
+      document.getElementById('groupPresenterInput').value = g ? g.presenter : '';
+      document.getElementById('groupModal').classList.replace('hidden', 'flex');
+    }
+    function closeGroupModal() { document.getElementById('groupModal').classList.replace('flex', 'hidden'); }
+
+    async function saveGroup() {
+      const id = document.getElementById('editGroupId').value;
+      const name = document.getElementById('groupNameInput').value.trim();
+      const topic = document.getElementById('groupTopicInput').value.trim();
+      const presenter = document.getElementById('groupPresenterInput').value.trim();
+      if (!name) return alert('請填寫組別名稱');
+      if (id) state.groups = state.groups.map(g => g.id === id ? { ...g, name, topic, presenter } : g);
+      else state.groups.push({ id: 'g_' + Date.now(), name, topic, presenter });
+      await postToGas('saveGroups', state.groups);
+      closeGroupModal(); refreshUI();
+    }
+
+    async function deleteGroup(id) {
+      if (!confirm('確定要刪除此組別嗎？')) return;
+      state.groups = state.groups.filter(g => g.id !== id);
+      await postToGas('saveGroups', state.groups);
+      refreshUI();
+    }
+
+    function showGroupDetail(gId) {
+      const g = state.groups.find(x => x.id === gId);
+      if (!g) return;
+      const gPeer = state.evaluations.filter(e => e.groupId === gId && e.role === 'peer');
+      const gTeacher = state.evaluations.filter(e => e.groupId === gId && e.role === 'teacher');
+      const gSelf = state.evaluations.filter(e => e.groupId === gId && e.role === 'self');
+      const gNonSelf = [...gPeer, ...gTeacher];
+
+      document.getElementById('detailGroupName').textContent = `${g.name}｜${g.topic || ''}`;
+      document.getElementById('detailGroupMeta').textContent = `報告者：${g.presenter || '未填寫'}｜互評 ${gPeer.length} 筆｜教師 ${gTeacher.length} 筆｜自評 ${gSelf.length} 筆`;
+
+      const m = computeGroupMetrics().find(x => x.group.id === gId);
+      document.getElementById('detailBars').innerHTML = CRITERIA.map(c => {
+        const val = m && m.dims[c.id] !== null ? m.dims[c.id] : 0;
+        return `<div><div class="flex justify-between text-xs font-bold mb-1"><span>${c.title}</span><span class="text-blue-600">${val} / 5.0</span></div><div class="w-full bg-slate-100 rounded-full h-2.5"><div class="bg-blue-600 h-2.5 rounded-full" style="width:${(val/5)*100}%"></div></div></div>`;
+      }).join('');
+
+      const tagCounts = {};
+      gNonSelf.forEach(e => (e.tags || []).forEach(t => tagCounts[t] = (tagCounts[t] || 0) + 1));
+      document.getElementById('detailTags').innerHTML = Object.entries(tagCounts).sort((a,b)=>b[1]-a[1])
+        .map(([t, c]) => `<span class="px-2.5 py-1 bg-blue-50 text-blue-700 rounded-full text-xs font-bold">${t} ×${c}</span>`).join('') || '<span class="text-xs text-slate-500">尚無亮點標籤</span>';
+
+      const suggCounts = {};
+      gNonSelf.forEach(e => (e.suggestions || []).forEach(s => suggCounts[s] = (suggCounts[s] || 0) + 1));
+      document.getElementById('detailSuggestions').innerHTML = Object.entries(suggCounts).sort((a,b)=>b[1]-a[1])
+        .map(([s, c]) => `<span class="px-2.5 py-1 bg-amber-50 text-amber-800 border border-amber-200 rounded-full text-xs font-bold">${s} ×${c}</span>`).join('') || '<span class="text-xs text-slate-500">尚無建議事項</span>';
+
+      const comments = [
+        ...gTeacher.filter(e => e.comment).map(e => `<div class="p-2.5 bg-purple-50 border border-purple-200 rounded-xl"><span class="font-bold text-purple-700">[教師評語]</span> ${e.comment}</div>`),
+        ...gSelf.filter(e => e.selfReflect).map(e => `<div class="p-2.5 bg-emerald-50 border border-emerald-200 rounded-xl"><span class="font-bold text-emerald-700">[講者自評]</span> ${e.selfReflect}</div>`),
+        ...gPeer.filter(e => e.comment).map(e => `<div class="p-2.5 bg-slate-50 border border-slate-200 rounded-xl"><span class="font-bold text-slate-700">[互評]</span> ${e.comment}</div>`)
+      ];
+      document.getElementById('detailComments').innerHTML = comments.join('') || '<span class="text-xs text-slate-500">尚無文字回饋</span>';
+      document.getElementById('groupDetailPanel').classList.remove('hidden');
+    }
+
+    function downloadQR(gId) {
+      const g = state.groups.find(x => x.id === gId);
+      const qrCanvas = document.querySelector(`#qr-${gId} canvas`);
+      if (!qrCanvas || !g) return;
+      const canvas = document.createElement('canvas');
+      canvas.width = 400; canvas.height = 480;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, 400, 480);
+      ctx.fillStyle = '#1e3a8a'; ctx.font = 'bold 26px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(g.name, 200, 45);
+      ctx.fillStyle = '#334155'; ctx.font = '16px sans-serif';
+      ctx.fillText(g.topic || '科學專題發表會互評', 200, 75);
+      ctx.drawImage(qrCanvas, 60, 100, 280, 280);
+      ctx.fillStyle = '#0f172a'; ctx.font = 'bold 18px sans-serif';
+      ctx.fillText('請掃碼進行線上評分', 200, 425);
+      ctx.fillStyle = '#475569'; ctx.font = '14px sans-serif';
+      ctx.fillText(g.presenter ? '報告者：' + g.presenter : '', 200, 452);
+      const link = document.createElement('a');
+      link.download = `評分QR_${g.name}.png`; link.href = canvas.toDataURL(); link.click();
+    }
+
+    function exportCSV() {
+      const headers = ['時間','身份','評分者','組別','動機與架構','科學方法','視覺設計','表達默契','問題答辯','總分(百分制)','優點標籤','建議事項標籤','其他文字建議','自評反思'];
+      const roleMap = { peer: '互評', self: '自評', teacher: '教師評量' };
+      const rows = state.evaluations.map(e => {
+        const gName = state.groups.find(g => g.id === e.groupId)?.name || e.groupId;
+        const total = (e.q1 + e.q2 + e.q3 + e.q4 + e.q5) * 4;
+        return [e.timestamp, roleMap[e.role] || e.role, e.evaluator, gName, e.q1, e.q2, e.q3, e.q4, e.q5, total, (e.tags||[]).join(';'), (e.suggestions||[]).join(';'), e.comment, e.selfReflect]
+          .map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',');
+      });
+      const blob = new Blob(['\uFEFF' + [headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `科學專題發表會評量結果_${new Date().toISOString().slice(0,10)}.csv`;
+      a.click();
+    }
+
+    async function clearAllEvaluations() {
+      if (!confirm('確定要清空試算表內「所有評分紀錄」嗎？此動作無法復原！')) return;
+      await postToGas('clearEvaluations', {});
+      loadFromServer(false);
+    }
+
+    // 倒數計時器
+    let defaultTimerSec = 60, timerSec = 60, timerId = null;
+    function playBell() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator(), gain = ctx.createGain();
+        osc.type = 'sine'; osc.frequency.setValueAtTime(880, ctx.currentTime);
+        gain.gain.setValueAtTime(0.5, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 1.2);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(); osc.stop(ctx.currentTime + 1.2);
+      } catch (e) {}
+    }
+    function updateTimerUI() {
+      const el = document.getElementById('timerDisplay');
+      const m = String(Math.floor(timerSec / 60)).padStart(2, '0');
+      const s = String(timerSec % 60).padStart(2, '0');
+      el.textContent = `${m}:${s}`;
+      el.className = `text-7xl sm:text-8xl font-black my-4 tabular-nums tracking-tight ${timerSec <= 10 ? 'text-rose-500 animate-pulse' : 'text-emerald-400'}`;
+    }
+    function setTimerDuration(sec) { pauseTimer(); defaultTimerSec = sec; timerSec = sec; updateTimerUI(); }
+    function applyCustomTimer() {
+      const val = parseInt(document.getElementById('customTimerInput').value, 10);
+      if (isNaN(val) || val < 10 || val > 600) return alert('請輸入 10 到 600 之間的秒數');
+      setTimerDuration(val); document.getElementById('customTimerInput').value = '';
+    }
+    function startTimer() {
+      if (timerId) return;
+      if (timerSec <= 0) timerSec = defaultTimerSec;
+      timerId = setInterval(() => {
+        timerSec--; updateTimerUI();
+        if (timerSec <= 0) { clearInterval(timerId); timerId = null; playBell(); }
+      }, 1000);
+    }
+    function pauseTimer() { clearInterval(timerId); timerId = null; }
+    function resetTimer() { clearInterval(timerId); timerId = null; timerSec = defaultTimerSec; updateTimerUI(); }
+
+    initApp();
+  </script>
+</body>
+</html>
